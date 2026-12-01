@@ -25,8 +25,8 @@ spec:
     description: "number of waves; each wave scales every test object up and back"
     default: "10"
   - name: cl2-load-qps
-    description: "test object patches per second inside a wave, at most 1000 with the 20 CL2 clients"
-    default: "1000"
+    description: "test object patches per second inside a wave; keep it above the cluster's KCM QPS (--kube-api-qps) so the load generator is not the limit. The CL2 client count is sized from it"
+    default: "2000"
   - name: cl2-throughput-threshold
     description: "controller throughput threshold, object changes per second that every half-wave must reach"
     default: "119"
@@ -108,8 +108,11 @@ spec:
       for ((i=1; i<=ITERATIONS; i++)); do
         echo "--- Starting iteration $i of $ITERATIONS ---"
 
-        # 20 clients (100 QPS each): every patch is a GET plus a PATCH, so cl2-load-qps 1000 needs 2000 client QPS.
-        ENABLE_EXEC_SERVICE=false ./clusterloader --kubeconfig=$KUBECONFIG --testconfig=$(workspaces.source.path)/kubernetes-iteration-toolkit/tests/assets/kcm-controller-throughput/$(params.controller)/config.yaml --testoverrides=$(workspaces.source.path)/overrides.yaml --nodes=$(params.nodes) --k8s-clients-number=20 --provider=eks --report-dir=$(workspaces.results.path)/${i} --alsologtostderr --v=2
+        # Each CL2 client is limited to 100 QPS (hardcoded in CL2), and every patch is a GET plus a PATCH, so
+        # cl2-load-qps patches per second need 2 x cl2-load-qps / 100 clients; a quarter more for headroom.
+        CLIENTS=$(( ($(params.cl2-load-qps) * 2 * 5 / 4 + 99) / 100 ))
+        echo "CL2 clients: $CLIENTS for $(params.cl2-load-qps) patches per second"
+        ENABLE_EXEC_SERVICE=false ./clusterloader --kubeconfig=$KUBECONFIG --testconfig=$(workspaces.source.path)/kubernetes-iteration-toolkit/tests/assets/kcm-controller-throughput/$(params.controller)/config.yaml --testoverrides=$(workspaces.source.path)/overrides.yaml --nodes=$(params.nodes) --k8s-clients-number=$CLIENTS --provider=eks --report-dir=$(workspaces.results.path)/${i} --alsologtostderr --v=2
 
         if [ $? -ne 0 ]; then
           echo "Iteration $i failed."
