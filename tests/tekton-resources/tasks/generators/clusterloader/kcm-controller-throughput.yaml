@@ -20,7 +20,7 @@ spec:
     default: "1"
   - name: cl2-objects-per-namespace
     description: "number of test objects (ReplicaSets for replicaset) per namespace"
-    default: "5000"
+    default: "10000"
   - name: cl2-waves
     description: "number of waves; each wave scales every test object up and back"
     default: "10"
