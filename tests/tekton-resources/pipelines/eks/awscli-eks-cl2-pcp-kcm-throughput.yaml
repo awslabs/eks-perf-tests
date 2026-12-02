@@ -12,7 +12,7 @@ spec:
   - name: endpoint
   - name: desired-nodes
   - name: kwok-version
-    default: "v0.8.0"
+    default: "latest"
   - name: results-bucket
   - name: slack-hook
   - name: slack-message
