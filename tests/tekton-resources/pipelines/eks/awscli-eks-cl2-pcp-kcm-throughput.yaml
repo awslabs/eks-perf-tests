@@ -11,6 +11,8 @@ spec:
   - name: cluster-name
   - name: endpoint
   - name: desired-nodes
+  - name: kwok-version
+    default: "v0.8.0"
   - name: results-bucket
   - name: slack-hook
   - name: slack-message
@@ -181,6 +183,8 @@ spec:
       value: $(params.cluster-name)
     - name: desired-nodes
       value: $(params.desired-nodes)
+    - name: kwok-version
+      value: $(params.kwok-version)
     runAfter:
     - scale-down-addons
     taskRef:
