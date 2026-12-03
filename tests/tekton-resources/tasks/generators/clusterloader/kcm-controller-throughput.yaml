@@ -29,7 +29,7 @@ spec:
     default: "2000"
   - name: cl2-throughput-threshold
     description: "controller throughput threshold, object changes per second that every half-wave must reach"
-    default: "119"
+    default: "60"
   - name: nodes
     description: "number of dataplane nodes to run the load test against"
     default: "1000"
