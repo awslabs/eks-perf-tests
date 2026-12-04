@@ -95,20 +95,29 @@ spec:
             SSM_PARAMETER_NAME="/aws/service/eks/optimized-ami/KUBERNETES_VERSION/amazon-linux-2023/x86_64/standard/recommended/image_id"
             K8S_VERSIONED_PARAMETER_NAME=${SSM_PARAMETER_NAME/KUBERNETES_VERSION/$KVERSION}
 
-            set +e
-            aws ssm get-parameter --name 2> /dev/null
-            ssm_exit_code=$?
-            set -e
-            if [ $ssm_exit_code -ne 0 ]; then
-              echo "Optimized worker node AMI doesn't exist for K8S version $KVERSION"
+            if aws ssm get-parameter --name "$K8S_VERSIONED_PARAMETER_NAME" --region $(params.region) > /dev/null 2>&1; then
+              AMI_VALUE="resolve:ssm:$K8S_VERSIONED_PARAMETER_NAME"
+            else
+              echo "Optimized worker node AMI SSM parameter doesn't exist for K8S version $KVERSION"
               MAJOR=$(echo "$KVERSION" | cut -d'.' -f1)
               MINOR=$(echo "$KVERSION" | cut -d'.' -f2)
-              NEW_MINOR=$((MINOR - 1))
-              FALLBACK_KVERSION="$MAJOR.$NEW_MINOR"
-              K8S_VERSIONED_PARAMETER_NAME=${SSM_PARAMETER_NAME/KUBERNETES_VERSION/$FALLBACK_KVERSION}
+              FALLBACK_KVERSION="$MAJOR.$((MINOR - 1))"
+              FALLBACK_PARAMETER_NAME=${SSM_PARAMETER_NAME/KUBERNETES_VERSION/$FALLBACK_KVERSION}
+              AMI_VALUE="resolve:ssm:$FALLBACK_PARAMETER_NAME"
+              FALLBACK_AMI=$(aws ssm get-parameter --name "$FALLBACK_PARAMETER_NAME" --region $(params.region) --query Parameter.Value --output text 2> /dev/null || true)
+              if [[ -n "$FALLBACK_AMI" ]]; then
+                read -r OWNER FALLBACK_NAME <<< "$(aws ec2 describe-images --image-ids "$FALLBACK_AMI" --region $(params.region) --query 'Images[0].[OwnerId,Name]' --output text 2> /dev/null || true)"
+                if [[ -n "$OWNER" && "$FALLBACK_NAME" == *"-$FALLBACK_KVERSION-"* ]]; then
+                  PATTERN="${FALLBACK_NAME%%-$FALLBACK_KVERSION-*}-$KVERSION-*"
+                  PRERELEASE_AMI=$(aws ec2 describe-images --owners "$OWNER" --filters "Name=name,Values=$PATTERN" --region $(params.region) --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text 2> /dev/null || true)
+                  if [[ -n "$PRERELEASE_AMI" && "$PRERELEASE_AMI" != "None" ]]; then
+                    echo "Using pre-release worker node AMI $PRERELEASE_AMI ($PATTERN from owner $OWNER)"
+                    AMI_VALUE="$PRERELEASE_AMI"
+                  fi
+                fi
+              fi
+              echo "Worker node AMI: $AMI_VALUE"
             fi
-            
-            AMI_VALUE="resolve:ssm:$K8S_VERSIONED_PARAMETER_NAME"
         fi
         
         # assemble the stack parameters as a JSON file
