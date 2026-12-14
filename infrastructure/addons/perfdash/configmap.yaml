@@ -3,6 +3,10 @@ kind: ConfigMap
 metadata:
   name: perfdash-config
   namespace: perfdash
+  annotations:
+    # Create with an empty job list if missing, but never overwrite it: the job list is
+    # owned by the deploying environment, which applies its own perfdash-config.
+    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
 data:
   AWS_DEFAULT_REGION: us-west-2
   AWS_REGION: us-west-2
