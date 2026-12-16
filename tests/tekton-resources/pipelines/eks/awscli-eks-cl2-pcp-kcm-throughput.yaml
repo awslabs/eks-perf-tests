@@ -18,14 +18,14 @@ spec:
   - name: slack-message
   - name: vpc-cfn-url
   - name: ng-cfn-url
-    default: "https://raw.githubusercontent.com/awslabs/eks-perf-tests/refs/heads/main/tests/assets/eks_node_group_launch_template_pcp.json"
+    default: "https://raw.githubusercontent.com/awslabs/eks-perf-tests/refs/heads/v2/tests/assets/eks_node_group_launch_template_pcp.json"
     type: string
   - name: kubernetes-version
     default: "1.33"
   - name: service-role-cfn-url
-    default: "https://raw.githubusercontent.com/awslabs/kubernetes-iteration-toolkit/main/tests/assets/eks_service_role.json"
+    default: "https://raw.githubusercontent.com/awslabs/eks-perf-tests/refs/heads/v2/tests/assets/eks_service_role.json"
   - name: node-role-cfn-url
-    default: "https://raw.githubusercontent.com/awslabs/kubernetes-iteration-toolkit/main/tests/assets/eks_node_role.json"
+    default: "https://raw.githubusercontent.com/awslabs/eks-perf-tests/refs/heads/v2/tests/assets/eks_node_role.json"
   - name: control-plane-tier
     default: "standard"
     description: "Provisioned control plane tier, default standard"
