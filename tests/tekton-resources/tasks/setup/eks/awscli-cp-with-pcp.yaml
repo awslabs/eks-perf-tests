@@ -27,6 +27,9 @@ spec:
   - name: aws-ebs-csi-driver-version
     default: release-1.53
     description: The release version for aws ebs csi driver.
+  - name: nodegroup-prefix
+    default: "monitoring-"
+    description: "Prefix of the real node group that CoreDNS must avoid"
   - name: control-plane-tier
     default: "standard"
     description: "Provisioned Control Plane tier, default to standard"
@@ -120,7 +123,7 @@ spec:
                           {
                             "key": "eks.amazonaws.com/nodegroup",
                             "operator": "In",
-                            "values": ["monitoring-$(params.cluster-name)-nodes-1"]
+                            "values": ["$(params.nodegroup-prefix)$(params.cluster-name)-nodes-1"]
                           }
                         ]
                       },
