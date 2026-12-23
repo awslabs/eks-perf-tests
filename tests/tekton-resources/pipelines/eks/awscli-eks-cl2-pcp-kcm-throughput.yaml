@@ -53,8 +53,7 @@ spec:
     default: "https://raw.githubusercontent.com/awslabs/eks-perf-tests/refs/heads/v2/tests/assets/eks_node_group_launch_template_pcp.json"
     type: string
   - name: kubernetes-version
-    default: "latest"
-    description: "Kubernetes version, for example 1.36; latest uses the newest version in standard support"
+    default: "1.33"
   - name: service-role-cfn-url
     default: "https://raw.githubusercontent.com/awslabs/eks-perf-tests/refs/heads/v2/tests/assets/eks_service_role.json"
   - name: node-role-cfn-url
@@ -116,15 +115,6 @@ spec:
     taskRef:
       kind: Task
       name: awscli-role-create
-  - name: resolve-kubernetes-version
-    params:
-    - name: kubernetes-version
-      value: $(params.kubernetes-version)
-    - name: endpoint
-      value: $(params.endpoint)
-    taskRef:
-      kind: Task
-      name: awscli-eks-resolve-kubernetes-version
   - name: create-eks-cluster
     params:
     - name: cluster-name
@@ -136,7 +126,7 @@ spec:
     - name: vpc-stack-name
       value: $(params.cluster-name)
     - name: kubernetes-version
-      value: "$(tasks.resolve-kubernetes-version.results.kubernetes-version)"
+      value: "$(params.kubernetes-version)"
     - name: control-plane-tier
       value: "$(params.control-plane-tier)"
     - name: nodegroup-prefix
@@ -158,7 +148,7 @@ spec:
       - name: stack-name
         value: $(params.cluster-name)-launch-template
       - name: kubernetes-version
-        value: "$(tasks.resolve-kubernetes-version.results.kubernetes-version)"
+        value: "$(params.kubernetes-version)"
       - name: ng-cfn-url
         value: "$(params.ng-cfn-url)"
       - name: endpoint
@@ -279,7 +269,7 @@ spec:
     - name: value
       value: $(tasks.replicaset-throughput.results.datapoint)
     - name: namespace
-      value: $(tasks.resolve-kubernetes-version.results.kubernetes-version)
+      value: $(params.kubernetes-version)
     - name: metric-name
       value: $(params.replicaset-metric-name)
     - name: run-id
@@ -328,7 +318,7 @@ spec:
     - name: value
       value: $(tasks.statefulset-throughput.results.datapoint)
     - name: namespace
-      value: $(tasks.resolve-kubernetes-version.results.kubernetes-version)
+      value: $(params.kubernetes-version)
     - name: metric-name
       value: $(params.statefulset-metric-name)
     - name: run-id
@@ -377,7 +367,7 @@ spec:
     - name: value
       value: $(tasks.daemonset-throughput.results.datapoint)
     - name: namespace
-      value: $(tasks.resolve-kubernetes-version.results.kubernetes-version)
+      value: $(params.kubernetes-version)
     - name: metric-name
       value: $(params.daemonset-metric-name)
     - name: run-id
@@ -426,7 +416,7 @@ spec:
     - name: value
       value: $(tasks.endpointslice-throughput.results.datapoint)
     - name: namespace
-      value: $(tasks.resolve-kubernetes-version.results.kubernetes-version)
+      value: $(params.kubernetes-version)
     - name: metric-name
       value: $(params.endpointslice-metric-name)
     - name: run-id
@@ -479,7 +469,7 @@ spec:
     - name: value
       value: $(tasks.namespace-throughput.results.datapoint)
     - name: namespace
-      value: $(tasks.resolve-kubernetes-version.results.kubernetes-version)
+      value: $(params.kubernetes-version)
     - name: metric-name
       value: $(params.namespace-metric-name)
     - name: run-id
@@ -530,7 +520,7 @@ spec:
     - name: value
       value: $(tasks.deployment-throughput.results.datapoint)
     - name: namespace
-      value: $(tasks.resolve-kubernetes-version.results.kubernetes-version)
+      value: $(params.kubernetes-version)
     - name: metric-name
       value: $(params.deployment-metric-name)
     - name: run-id
