@@ -7,11 +7,11 @@ metadata:
 spec:
   description: |
     Resolves the Kubernetes version a pipeline run uses. "latest" becomes the newest version in standard support
-    at the endpoint; any other value is passed through unchanged.
+    at the endpoint, and "latest-N" the version N releases older; any other value is passed through unchanged.
   params:
   - name: kubernetes-version
     default: "latest"
-    description: A version such as 1.36, or latest for the newest version in standard support.
+    description: A version such as 1.36, latest for the newest version in standard support, or latest-N for N releases older.
   - name: region
     default: "us-west-2"
   - name: endpoint
@@ -28,14 +28,20 @@ spec:
     script: |
       set -e
       VERSION=$(params.kubernetes-version)
-      if [ "$VERSION" = "latest" ]; then
-        ENDPOINT_FLAG=""
-        if [ -n "$(params.endpoint)" ]; then
-          ENDPOINT_FLAG="--endpoint $(params.endpoint)"
-        fi
-        VERSION=$(aws eks describe-cluster-versions --region $(params.region) $ENDPOINT_FLAG --status STANDARD_SUPPORT \
-          --query 'clusterVersions[].clusterVersion' --output text | tr '\t' '\n' | sort -V | tail -n 1)
-      fi
+      case "$VERSION" in
+        latest|latest-*)
+          # N releases back from the newest version in standard support; latest is latest-0
+          BACK=${VERSION#latest}; BACK=${BACK#-}; BACK=${BACK:-0}
+          ENDPOINT_FLAG=""
+          if [ -n "$(params.endpoint)" ]; then
+            ENDPOINT_FLAG="--endpoint $(params.endpoint)"
+          fi
+          VERSIONS=$(aws eks describe-cluster-versions --region $(params.region) $ENDPOINT_FLAG --status STANDARD_SUPPORT \
+            --query 'clusterVersions[].clusterVersion' --output text | tr '\t' '\n' | sort -V)
+          [ "$(echo "$VERSIONS" | wc -l)" -gt "$BACK" ] || { echo "fewer than $((BACK + 1)) versions in standard support: $VERSIONS" >&2; exit 1; }
+          VERSION=$(echo "$VERSIONS" | tail -n $((BACK + 1)) | head -n 1)
+          ;;
+      esac
       [ -n "$VERSION" ] || { echo "could not resolve the Kubernetes version" >&2; exit 1; }
       echo "Kubernetes version: $VERSION"
       printf '%s' "$VERSION" > $(results.kubernetes-version.path)
